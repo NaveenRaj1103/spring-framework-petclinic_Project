@@ -1,0 +1,47 @@
+---
+- name: Configure Database Server
+  hosts: dbserver
+  become: yes
+
+  vars:
+    mysql_root_password: "root123"
+    mysql_db: "petclinic"
+    mysql_user: "petclinic"
+    mysql_password: "petclinic"
+
+  tasks:
+    - name: Install MySQL server
+      yum:
+        name: mariadb-server
+        state: present
+
+    - name: Start MySQL
+      service:
+        name: mariadb
+        state: started
+        enabled: yes
+
+    - name: Set MySQL root password
+      mysql_user:
+        login_user: root
+        login_password: ""
+        user: root
+        password: "{{ mysql_root_password }}"
+        host_all: yes
+      ignore_errors: yes
+
+    - name: Create application database
+      mysql_db:
+        login_user: root
+        login_password: "{{ mysql_root_password }}"
+        name: "{{ mysql_db }}"
+        state: present
+
+    - name: Create application user
+      mysql_user:
+        login_user: root
+        login_password: "{{ mysql_root_password }}"
+        name: "{{ mysql_user }}"
+        password: "{{ mysql_password }}"
+        priv: "{{ mysql_db }}.*:ALL"
+        host: "%"
